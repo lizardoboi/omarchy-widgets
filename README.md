@@ -1,0 +1,12 @@
+# Omarchy widgets
+
+Custom bar widgets for [Omarchy](https://github.com/omacom-io/omarchy).
+
+## Widgets
+
+- **zapret** — one-click DPI bypass for YouTube and Discord (Flowseal's
+  `zapret-discord-youtube-linux`), with a daily strategy update.
+  See [zapret/README.md](zapret/README.md).
+
+Each widget is a separate Omarchy plugin directory with `manifest.json`,
+`BarWidget.qml` and, where needed, its own `system/` setup scripts.

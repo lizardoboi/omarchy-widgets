@@ -1,0 +1,8 @@
+{
+  "tooltip.on": "Zapret: включён",
+  "tooltip.off": "Zapret: выключен",
+  "tooltip.busy": "Zapret: выполняю…",
+  "tooltip.updated": "обновлено %1",
+  "tooltip.hint": "Клик — вкл/выкл · ПКМ — обновить стратегии",
+  "tooltip.missing": "Zapret не установлен — запусти install.sh из папки плагина"
+}

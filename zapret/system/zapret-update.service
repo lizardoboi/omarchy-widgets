@@ -1,0 +1,8 @@
+[Unit]
+Description=Update zapret (Flowseal) DPI-bypass strategies
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/zapret-ctl update

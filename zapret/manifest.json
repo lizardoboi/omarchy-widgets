@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "lizardoboi.zapret",
+  "name": "Zapret",
+  "version": "1.0.0",
+  "author": "lizardoboi",
+  "description": "One-click zapret DPI bypass for YouTube and Discord, with automatic strategy updates",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Zapret",
+    "description": "One-click zapret DPI bypass for YouTube and Discord, with automatic strategy updates",
+    "category": "Network",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

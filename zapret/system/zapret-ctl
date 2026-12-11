@@ -1,0 +1,169 @@
+#!/usr/bin/env bash
+# Control helper for the zapret Discord/YouTube DPI-bypass service.
+set -uo pipefail
+
+DIR="$HOME/.local/share/zapret-linux"
+SERVICE="zapret_discord_youtube"
+CACHE="$HOME/.cache/zapret-widget"
+LOG="$CACHE/update.log"
+STAMP="$CACHE/last-update"
+LOCK="$CACHE/update.lock"
+SYSTEMCTL="/usr/bin/systemctl"
+
+mkdir -p "$CACHE"
+
+notify() {
+  if command -v omarchy-notification-send >/dev/null 2>&1; then
+    omarchy-notification-send "Zapret" "$1" >/dev/null 2>&1 || true
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send "Zapret" "$1" >/dev/null 2>&1 || true
+  fi
+}
+
+state() {
+  if [ ! -f "/etc/systemd/system/$SERVICE.service" ]; then
+    echo missing
+    return
+  fi
+  "$SYSTEMCTL" is-active "$SERVICE" 2>/dev/null || true
+}
+
+log_line() {
+  echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" >>"$LOG"
+}
+
+need_root_hint() {
+  notify "Не удалось: нужны права. Запусти установщик плагина."
+}
+
+start_service() {
+  if ! sudo -n "$SYSTEMCTL" start "$SERVICE" 2>>"$LOG"; then
+    need_root_hint
+    return 1
+  fi
+  sleep 2
+  if [ "$(state)" = "failed" ]; then
+    local reason
+    reason=$("$SYSTEMCTL" status "$SERVICE" --no-pager -n 3 2>&1 | tail -n 1)
+    notify "Не запустился: $reason"
+    log_line "start failed: $reason"
+    return 1
+  fi
+  return 0
+}
+
+stop_service() {
+  if ! sudo -n "$SYSTEMCTL" stop "$SERVICE" 2>>"$LOG"; then
+    need_root_hint
+    return 1
+  fi
+  return 0
+}
+
+restart_service() {
+  if ! sudo -n "$SYSTEMCTL" restart "$SERVICE" 2>>"$LOG"; then
+    need_root_hint
+    return 1
+  fi
+  sleep 2
+  return 0
+}
+
+update_deps() {
+  local notify_done="${1:-false}" was_active=false
+  exec 9>"$LOCK"
+  if ! flock -n 9; then
+    echo "already-running"
+    return 0
+  fi
+
+  if [ "$(state)" = "active" ]; then
+    was_active=true
+  fi
+
+  mkdir -p "$CACHE"
+  {
+    echo
+    echo "===== $(date '+%Y-%m-%d %H:%M:%S') ====="
+  } >>"$LOG"
+
+  if [ -d "$DIR/.git" ]; then
+    git -C "$DIR" pull --ff-only >>"$LOG" 2>&1 || log_line "adapter git pull failed (continuing)"
+  fi
+
+  # nfqws cannot be replaced while it runs ("Text file busy"), so stop the
+  # service for the few seconds the update takes and bring it back after.
+  if [ "$was_active" = "true" ]; then
+    if ! stop_service; then
+      log_line "could not stop service before update"
+    fi
+  fi
+
+  if ! (cd "$DIR" && ./service.sh download-deps -d </dev/null >>"$LOG" 2>&1); then
+    log_line "download-deps failed"
+    if [ "$was_active" = "true" ]; then
+      start_service >/dev/null 2>&1 || log_line "service restart after failed update failed"
+    fi
+    if [ "$notify_done" = "true" ]; then
+      notify "Не удалось обновить стратегии (см. журнал)"
+    fi
+    return 1
+  fi
+
+  date '+%d.%m %H:%M' >"$STAMP"
+  log_line "strategies updated"
+
+  if [ "$was_active" = "true" ]; then
+    if start_service; then
+      log_line "service restarted"
+    else
+      log_line "service restart failed"
+    fi
+  fi
+
+  if [ "$notify_done" = "true" ]; then
+    notify "Стратегии обновлены"
+  fi
+  return 0
+}
+
+case "${1:-status}" in
+  status)
+    state
+    ;;
+  on)
+    if [ "$(state)" = "active" ]; then exit 0; fi
+    start_service
+    ;;
+  off)
+    if [ "$(state)" = "active" ] || [ "$(state)" = "activating" ]; then
+      stop_service
+    fi
+    ;;
+  toggle)
+    s="$(state)"
+    if [ "$s" = "active" ] || [ "$s" = "activating" ]; then
+      stop_service
+    else
+      start_service
+    fi
+    ;;
+  restart)
+    restart_service
+    ;;
+  update)
+    shift
+    if [ "${1:-}" = "--notify" ]; then
+      update_deps true
+    else
+      update_deps false
+    fi
+    ;;
+  installed)
+    if [ -f "/etc/systemd/system/$SERVICE.service" ]; then echo yes; else echo no; fi
+    ;;
+  *)
+    echo "usage: zapret-ctl {status|on|off|toggle|restart|update [--notify]|installed}" >&2
+    exit 2
+    ;;
+esac

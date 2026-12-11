@@ -1,0 +1,8 @@
+{
+  "tooltip.on": "Zapret: on",
+  "tooltip.off": "Zapret: off",
+  "tooltip.busy": "Zapret: working…",
+  "tooltip.updated": "updated %1",
+  "tooltip.hint": "Click: on/off · Right-click: update strategies",
+  "tooltip.missing": "Zapret is not installed — run the plugin's install.sh"
+}
