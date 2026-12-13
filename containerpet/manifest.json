@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "lizardoboi.containerpet",
+  "name": "Container Pet",
+  "version": "1.0.0",
+  "author": "lizardoboi",
+  "description": "A tamagotchi in the bar that lives off your docker and podman containers.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Container Pet",
+    "description": "A tamagotchi that gets sick when containers crash and starves when they stay unhealthy.",
+    "category": "Tools",
+    "aliases": ["dockerpet", "containers"],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "refreshSec": 5,
+      "hungryMinutes": 10
+    },
+    "schema": [
+      { "key": "refreshSec", "type": "integer", "label": "Refresh interval (seconds)", "min": 2, "max": 60, "step": 1, "defaultValue": 5 },
+      { "key": "hungryMinutes", "type": "integer", "label": "Minutes until the pet starves", "min": 1, "max": 120, "step": 1, "defaultValue": 10 }
+    ]
+  }
+}
